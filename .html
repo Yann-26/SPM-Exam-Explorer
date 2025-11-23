@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPM Exam Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        [data-page] {
+            display: none;
+        }
+        [data-page].active {
+            display: block;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .answer-content {
+            display: none;
+        }
+        .nav-link {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+            color: #334155;
+        }
+        .nav-link:hover {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .nav-link.nav-active {
+            background-color: #0ea5e9;
+            color: #ffffff;
+        }
+        .tab-btn {
+            padding: 8px 16px;
+            font-weight: 600;
+            border-bottom: 2px solid transparent;
+            color: #475569;
+        }
+        .tab-btn.tab-active {
+            color: #0ea5e9;
+            border-bottom-color: #0ea5e9;
+        }
+        .toggle-btn {
+            background-color: #f1f5f9;
+            color: #334155;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .toggle-btn:hover {
+            background-color: #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+    <!-- Chosen Palette: Cool Neutrals (Slate, Sky, White) -->
+    <!-- Application Structure Plan: The application uses a top-navigation-bar SPA structure. Users click nav buttons (Overview, Section A, B, C) to display the relevant content panel. This structure directly mirrors the source report (an exam paper) and is highly intuitive for a user (likely a student) wanting to explore the exam's content. Key interactions include: 1) Page navigation (JS show/hide panels). 2) A Chart.js donut chart on 'Overview' for visual mark distribution. 3) For 'OR' questions (Sections B & C), a tabbed interface (JS-driven) allows users to switch between options (a) and (b). 4) A 'Toggle Answer' button for each question (JS show/hide) transforms the static paper into an interactive study tool, revealing key concepts for self-assessment. This design was chosen to make the dense, text-based exam paper digestible and interactive. -->
+    <!-- Visualization & Content Choices: 
+        1. Report Info: Exam Sections & Marks (A: 14, B: 28, C: 28). Goal: Inform (Overview). Viz/Method: Chart.js Donut Chart. Interaction: Hover for tooltips. Justification: Provides a quick visual summary of exam structure. Library: Chart.js.
+        2. Report Info: Exam Metadata (Time, Marks). Goal: Inform (Overview). Viz/Method: HTML/Tailwind "Stat Cards". Interaction: None. Justification: Clear, scannable presentation of key facts.
+        3. Report Info: Section A (Short definitions). Goal: Organize & Inform. Viz/Method: HTML/Tailwind "Flashcards". Interaction: 'Toggle Answer' button (JS show/hide) reveals a generated answer. Justification: Creates an active study/review experience.
+        4. Report Info: Sections B & C ("OR" questions). Goal: Organize & Compare. Viz/Method: HTML/Tailwind Cards with nested Tabs. Interaction: Click tabs (a/b) to switch views. Each tab has its own 'Toggle Answer' button. Justification: Cleanly represents the 'choice' structure without clutter.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
+            <h1 class="text-2xl font-bold text-sky-700">SPM Exam Explorer</h1>
+            <div class="flex flex-wrap space-x-1 sm:space-x-4 mt-2 sm:mt-0">
+                <button class="nav-link nav-active" data-target="overview">Overview</button>
+                <button class="nav-link" data-target="section-a">Section A</button>
+                <button class="nav-link" data-target="section-b">Section B</button>
+                <button class="nav-link" data-target="section-c">Section C</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 sm:p-8">
+
+        <div id="page-overview" data-page class="active space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                <h2 class="text-3xl font-bold text-slate-900">M. Tech (CSE) - Software Project Management</h2>
+                <p class="text-lg text-slate-600">This application provides an interactive explorer for the MCS321: Software Project Management final exam paper (2023-24). Navigate through the sections to review the exam structure, question types, and key topics covered. Use the 'Toggle Answer' feature to test your knowledge.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow text-center">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase">Total Time</h3>
+                    <p class="text-4xl font-bold text-sky-600 mt-2">3 Hours</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow text-center">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase">Maximum Marks</h3>
+                    <p class="text-4xl font-bold text-sky-600 mt-2">70</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow text-center">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase">Total Sections</h3>
+                    <p class="text-4xl font-bold text-sky-600 mt-2">3</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-2xl font-bold text-slate-900 text-center mb-4">Mark Distribution by Section</h2>
+                <p class="text-center text-slate-600 mb-6">The exam marks are distributed across three sections. Sections B and C carry the most weight, focusing on detailed explanations and applications.</p>
+                <div class="chart-container">
+                    <canvas id="marksChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-section-a" data-page class="space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow space-y-2">
+                <h2 class="text-3xl font-bold text-slate-900">Section A: Core Concepts</h2>
+                <p class="text-lg text-slate-600">This section tests foundational knowledge with short-answer questions. It's split into two parts, each with 7 questions worth 1 mark each, for a total of 14 marks.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-6">
+                <h3 class="text-2xl font-bold text-slate-800 border-b pb-2">Question 1 (7 Marks)</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">i. What is meant by the term stakeholder?</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>Any person, group, or organization that has an interest in, or is affected by, a project's process or outcome. Examples include customers, users, the project team, and management.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">ii. Name the phases of project management life cycle.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>The five standard phases are: 1. Initiation, 2. Planning, 3. Execution, 4. Monitoring & Control, and 5. Closure.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">iii. Explain the term feasibility study.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>An assessment of the practicality and viability of a proposed project. It analyzes technical, economic, legal, operational, and scheduling (TELOS) factors to decide if the project is worth undertaking.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">iv. Name the 4P's of management spectrum.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>People (the stakeholders), Product (the software and its scope), Process (the framework and tasks), and Project (all management activities to coordinate the other 3 P's).</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">v. Name the various size estimation techniques.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>Key techniques include: Lines of Code (LOC), Function Point (FP) Analysis, and model-based estimation like COCOMO (Constructive Cost Model).</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">vi. Write the full form of COCOMO.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>Constructive Cost Model. It's an algorithmic model used for software cost and effort estimation.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">vii. Explain the term milestone.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>A significant point or event in a project, task, or schedule. It represents a checkpoint of progress (e.g., "Design Phase Complete") and has zero duration.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-6">
+                <h3 class="text-2xl font-bold text-slate-800 border-b pb-2">Question 2 (7 Marks)</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">i. Write the full form of CPM.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>Critical Path Method. A project scheduling technique that determines the longest sequence of dependent tasks (the "critical path"), which defines the total project duration.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">ii. Explain the term CV.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>Cost Variance (in Earned Value Management). It measures cost performance. Formula: CV = BCWP (Budgeted Cost of Work Performed) - ACWP (Actual Cost of Work Performed). A positive CV is under budget; a negative CV is over budget.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">iii. Explain the term walkthrough.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>A type of peer review where the author of a work product (like code or a design doc) leads reviewers through it, explaining it step-by-step to gather feedback and find errors. It's often less formal than an inspection.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">iv. Explain the term test case.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>A set of specific inputs, execution conditions, and expected results developed for a particular test objective, such as to verify a specific path or functionality of a software application.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">v. Explain alpha testing.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>A type of acceptance testing performed by internal teams (like QA or other employees) at the developer's site. It aims to find bugs before the product is released to external users (beta testing).</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">vi. Write full form of SCM.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>Software Configuration Management. The process of managing, tracking, and controlling changes to software artifacts (like code, documentation, and design models) throughout the development lifecycle.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 p-4 rounded-lg space-y-3">
+                        <h4 class="font-semibold text-slate-700">vii. Explain the term blackbox.</h4>
+                        <button class="toggle-answer toggle-btn">Show Answer</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>"Blackbox testing" is a testing technique that focuses on the functionality of the software (its inputs and outputs) without any knowledge of its internal code structure, logic, or implementation details.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="page-section-b" data-page class="space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow space-y-2">
+                <h2 class="text-3xl font-bold text-slate-900">Section B: Applied Topics</h2>
+                <p class="text-lg text-slate-600">This section requires more detailed explanations of key project management processes and concepts. It consists of 4 questions, each worth 7 marks, for a total of 28 marks. Each question provides an "OR" choice.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">Question 3 (i) (7 Marks)</h3>
+                <div class="flex border-b border-slate-200">
+                    <button class_name="tab-btn" class="tab-btn tab-active" data-tab="q3i-a">Option (a)</button>
+                    <button class_name="tab-btn" class="tab-btn" data-tab="q3i-b">Option (b)</button>
+                </div>
+                <div class="py-4 space-y-3">
+                    <div id="tab-q3i-a" class="tab-content active space-y-3">
+                        <p class="font-semibold text-slate-700">Software projects are generally late. Express the need of software project management with reference to this statement.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Problem:</strong> Projects are late due to "scope creep" (uncontrolled changes), poor estimation, resource conflicts, and unforeseen risks.</li>
+                                <li><strong>SPM Solution:</strong> SPM provides the framework to manage these issues.</li>
+                                <li><strong>Planning:</strong> SPM involves detailed planning, estimation (e.g., COCOMO, FP), and scheduling (e.g., CPM, Gantt charts) to set realistic deadlines.</li>
+                                <li><strong>Control:</strong> It establishes processes for change control (to manage scope creep) and risk management (to identify and mitigate potential delays).</li>
+                                <li><strong>Monitoring:</strong> SPM uses techniques like Earned Value Management (EVM) to track progress against the plan, allowing managers to identify delays early and take corrective action.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div id="tab-q3i-b" class="tab-content space-y-3">
+                        <p class="font-semibold text-slate-700">Explain briefly the project planning phase of project management lifecycle.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>The planning phase is where the project's roadmap is created. It follows the initiation phase and its goal is to define the "how."</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Key Activities:</strong> Defining scope, breaking down work (WBS), estimating effort and cost, developing a schedule, identifying risks, and planning for resources, quality, and communication.</li>
+                                <li><strong>Key Outputs:</strong> The main output is the <strong>Software Project Management Plan (SPMP)</strong>.</li>
+                                <li><strong>Components of SPMP:</strong> Includes scope statement, Work Breakdown Structure (WBS), project schedule (Gantt chart, milestones), cost/budget, risk register, resource plan, and quality plan.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">Question 3 (ii) (7 Marks)</h3>
+                <div class="flex border-b border-slate-200">
+                    <button class_name="tab-btn" class="tab-btn tab-active" data-tab="q3ii-a">Option (a)</button>
+                    <button class_name="tab-btn" class="tab-btn" data-tab="q3ii-b">Option (b)</button>
+                </div>
+                <div class="py-4 space-y-3">
+                    <div id="tab-q3ii-a" class="tab-content active space-y-3">
+                        <p class="font-semibold text-slate-700">Briefly discuss the various sections of software project management plan.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>The SPMP is the central document for the project. Key sections typically include:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Introduction:</strong> Project overview, goals, and objectives.</li>
+                                <li><strong>Scope Management:</strong> Defines what is in and out of the project (Scope Statement, WBS).</li>
+                                <li><strong>Schedule Management:</strong> Timeline, milestones, and activity list (Gantt chart, CPM).</li>
+                                <li><strong>Cost Management:</strong> Budget, cost estimates, and cost control plan.</li>
+                                <li><strong>Quality Management:</strong> Quality standards and how they will be assured/controlled.</li>
+                                <li><strong>Resource Management:</strong> Project team, roles, responsibilities, and resource allocation.</li>
+                                <li><strong>Risk Management:</strong> Risk register (identified risks) and mitigation plans.</li>
+                                <li><strong>Communication Management:</strong> Who gets what information, when, and how.</li>
+                                <li><strong>Procurement Management:</strong> Plans for acquiring external goods/services.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div id="tab-q3ii-b" class="tab-content space-y-3">
+                        <p class="font-semibold text-slate-700">Explain the term WBS. Write the steps to develop WBS.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p><strong>WBS (Work Breakdown Structure):</strong> A hierarchical, delivery-oriented decomposition of all the work to be executed by the project team. It visually breaks the project scope into smaller, more manageable components called "work packages."</p>
+                            <p class="mt-2 font-medium">Steps to Develop:</p>
+                            <ol class="list-decimal list-inside space-y-1">
+                                <li><strong>Identify Major Deliverables:</strong> Start with the final project outcome and its major components (e.g., "Design," "Code," "Test").</li>
+                                <li><strong>Decompose:</strong> Break down each major deliverable into smaller, more manageable sub-deliverables or tasks.</li>
+                                <li><strong>Continue Decomposing:</strong> Keep breaking down the work until it reaches the "work package" level – the lowest level, which can be easily estimated and assigned to a single person or team.</li>
+                                <li><strong>Assign IDs:</strong> Apply a numbering scheme (e.g., 1.1, 1.1.2) to each component for easy tracking.</li>
+                                <li><strong>Review and Refine:</strong> Ensure all project scope is captured (100% rule) and that there is no overlap.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">Question 4 (i) (7 Marks)</h3>
+                <div class="flex border-b border-slate-200">
+                    <button class_name="tab-btn" class="tab-btn tab-active" data-tab="q4i-a">Option (a)</button>
+                    <button class_name="tab-btn" class="tab-btn" data-tab="q4i-b">Option (b)</button>
+                </div>
+                <div class="py-4 space-y-3">
+                    <div id="tab-q4i-a" class="tab-content active space-y-3">
+                        <p class="font-semibold text-slate-700">Differentiate between project lifecycle and product lifecycle.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Project Lifecycle:</strong> Refers to the set of phases a project goes through from <strong>initiation to closure</strong>. It's about *creating* the product. (Phases: Initiation, Planning, Execution, Control, Closure). It is finite and temporary.</li>
+                                <li><strong>Product Lifecycle:</strong> Refers to the stages a product goes through from its <strong>conception to its retirement</strong>. It includes the project, but also covers the product's entire life in the market. (Phases: Introduction, Growth, Maturity, Decline).</li>
+                                <li><strong>Key Difference:</strong> A project is a *part* of the product lifecycle (usually in the "Introduction" phase). The product lifecycle is much longer and includes operation, maintenance, and eventual decommissioning, long after the initial project is closed.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div id="tab-q4i-b" class="tab-content space-y-3">
+                        <p class="font-semibold text-slate-700">Explain the utility of project schedule. Write the various objectives of project schedule.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p><strong>Utility:</strong> A project schedule is a timetable that lists activities, their start/end dates, and milestones. Its primary utility is to provide a detailed plan for *when* work will be done and to track progress against that plan.</p>
+                            <p class="mt-2 font-medium">Objectives:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Communication:</strong> Provides a clear timeline for all stakeholders.</li>
+                                <li><strong>Resource Management:</strong> Helps in planning and allocating resources (people, equipment) effectively.</li>
+                                <li><strong>Coordination:</strong> Shows dependencies between tasks, helping to coordinate work.</li>
+                                <li><strong>Monitoring & Control:</strong> Acts as a baseline to track progress, identify delays (e.g., using Critical Path Method), and take corrective action.</li>
+                                <li><strong>Time Management:</strong> Ensures the project is completed within the agreed-upon timeframe.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">Question 4 (ii) (7 Marks)</h3>
+                <div class="flex border-b border-slate-200">
+                    <button class_name="tab-btn" class="tab-btn tab-active" data-tab="q4ii-a">Option (a)</button>
+                    <button class_name="tab-btn" class="tab-btn" data-tab="q4ii-b">Option (b)</button>
+                </div>
+                <div class="py-4 space-y-3">
+                    <div id="tab-q4ii-a" class="tab-content active space-y-3">
+                        <p class="font-semibold text-slate-700">Write short notes on: 1) BCWS 2) BCWP 3) ACWP</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>These are the three core metrics of <strong>Earned Value Management (EVM)</strong>:</p>
+                            <ol class="list-decimal list-inside space-y-2">
+                                <li><strong>BCWS (Budgeted Cost of Work Scheduled):</strong> Also known as Planned Value (PV). This is the *planned* cost for the work scheduled to be completed by a specific date. It's the baseline budget. "How much work did we *plan* to have done?"</li>
+                                <li><strong>BCWP (Budgeted Cost of Work Performed):</strong> Also known as Earned Value (EV). This is the *budgeted* cost of the work *actually* completed by that specific date. "How much value did we *actually* earn from the work done?"</li>
+                                <li><strong>ACWP (Actual Cost of Work Performed):</strong> Also known as Actual Cost (AC). This is the *actual* amount of money spent to complete the work by that specific date. "How much did we *actually* spend?"</li>
+                            </ol>
+                            <p class="mt-2">They are used to calculate Cost Variance (CV = BCWP - ACWP) and Schedule Variance (SV = BCWP - BCWS).</p>
+                        </div>
+                    </div>
+                    <div id="tab-q4ii-b" class="tab-content space-y-3">
+                        <p class="font-semibold text-slate-700">Explain the term testing. Briefly outline the principles of testing.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p><strong>Testing:</strong> The process of executing a program or application with the intent of finding errors (bugs). It's a quality control activity that verifies whether the software meets its specified requirements and works as expected.</p>
+                            <p class="mt-2 font-medium">Principles of Testing:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Testing shows presence of defects:</strong> Testing can prove defects exist, but cannot prove they don't.</li>
+                                <li><strong>Exhaustive testing is impossible:</strong> Testing all combinations of inputs and conditions is not feasible (except for trivial cases).</li>
+                                <li><strong>Early testing:</strong> Testing activities should start as early as possible in the lifecycle to find defects when they are cheaper to fix.</li>
+                                <li><strong>Defect clustering (Pareto principle):</strong> A small number of modules usually contain most of the defects.</li>
+                                <li><strong>Pesticide paradox:</strong> If the same tests are run repeatedly, they will eventually stop finding new bugs. Tests need to be updated.</li>
+                                <li><strong>Testing is context-dependent:</strong> The way you test an e-commerce site is different from how you test an avionics system.</li>
+                                <li><strong>Absence-of-errors fallacy:</strong> Finding and fixing many bugs doesn't mean the system is useful if it doesn't meet user needs.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="page-section-c" data-page class="space-y-8">
+            <div class="bg-white p-6 rounded-lg shadow space-y-2">
+                <h2 class="text-3xl font-bold text-slate-900">Section C: In-Depth Analysis</h2>
+                <p class="text-lg text-slate-600">This final section demands detailed, comprehensive answers on major SPM topics. It consists of 2 questions, each worth 14 marks, for a total of 28 marks. Each question provides an "OR" choice.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">Question 5 (14 Marks)</h3>
+                <div class="flex border-b border-slate-200">
+                    <button class_name="tab-btn" class="tab-btn tab-active" data-tab="q5-a">Option (a)</button>
+                    <button class_name="tab-btn" class="tab-btn" data-tab="q5-b">Option (b)</button>
+                </div>
+                <div class="py-4 space-y-3">
+                    <div id="tab-q5-a" class="tab-content active space-y-3">
+                        <p class="font-semibold text-slate-700">Explain the function point analysis technique with the help of an example.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p><strong>Function Point (FP) Analysis:</strong> A technique to measure software size based on its *functionality* from the user's perspective, making it independent of programming language. It is an alternative to LOC (Lines of Code).</p>
+                            <p class="mt-2 font-medium">Process:</p>
+                            <ol class="list-decimal list-inside space-y-1">
+                                <li><strong>Identify Function Types:</strong> Count the number of:
+                                    <ul class="list-disc list-inside ml-4">
+                                        <li><strong>External Inputs (EI):</strong> Data input screens (e.g., a login form).</li>
+                                        <li><strong>External Outputs (EO):</strong> Reports or data displays (e.g., a search results page).</li>
+                                        <li><strong>External Inquiries (EQ):</strong> Queries that retrieve data but don't change it (e.g., viewing an account balance).</li>
+                                        <li><strong>Internal Logical Files (ILF):</strong> Data files maintained *within* the system (e.g., a 'Users' table).</li>
+                                        <li><strong>External Interface Files (EIF):</strong> Data files referenced but *not* maintained by the system (e.g., a currency exchange rate table from a 3rd party).</li>
+                                    </ul>
+                                </li>
+                                <li><strong>Assess Complexity:</strong> Classify each count as Simple, Average, or Complex and apply a standard weight.</li>
+                                <li><strong>Calculate Unadjusted Function Points (UFP):</strong> Sum up all the (count * weight) values.</li>
+                                <li><strong>Assess General System Characteristics (GSCs):</strong> Rate 14 factors (like performance, reusability, security) on a scale of 0-5. This creates the Value Adjustment Factor (VAF).</li>
+                                <li><strong>Calculate Final Function Points (FP):</strong> FP = UFP * [0.65 + (0.01 * Sum of GSCs)]</li>
+                            </ol>
+                            <p class="mt-2 font-medium">Example:</p>
+                            <p>A simple system has 1 login screen (EI, Simple), 1 user report (EO, Average), and 1 user query screen (EQ, Simple). It uses 1 internal user table (ILF, Simple).
+                                <br>UFP = (1 * 3 [EI-S]) + (1 * 5 [EO-A]) + (1 * 3 [EQ-S]) + (1 * 7 [ILF-S]) = 3 + 5 + 3 + 7 = 18 UFP.
+                                <br>Assume the sum of GSCs is 40. VAF = 0.65 + (0.01 * 40) = 1.05.
+                                <br><strong>Final FP = 18 * 1.05 = 18.9 FP.</strong> This value can then be used to estimate cost or effort (e.g., "Our team delivers 5 FP per month").
+                            </p>
+                        </div>
+                    </div>
+                    <div id="tab-q5-b" class="tab-content space-y-3">
+                        <p class="font-semibold text-slate-700">Explain in detail the project monitoring lifecycle with the help of a diagram.</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p>The <strong>Project Monitoring & Control Lifecycle</strong> is a continuous, iterative process that runs *concurrently* with the Project Execution phase. Its purpose is to track progress, identify variances from the plan, and take corrective action.</p>
+                            <p class="mt-2 font-medium">The Cycle (Diagram Flow):</p>
+                            <div class="p-4 border border-slate-300 rounded-md bg-slate-50 text-center">
+                                <p class="font-semibold">1. Set Baseline (The Plan)</p>
+                                <p class="text-2xl my-1">↓</p>
+                                <p class="font-semibold">2. Measure Performance (Collect Data)</p>
+                                <p class="text-sm">(e.g., ACWP, work completed)</p>
+                                <p class="text-2xl my-1">↓</p>
+                                <p class="font-semibold">3. Compare Plan vs. Actual (Analyze Variance)</p>
+                                <p class="text-sm">(e.g., Calculate CV, SV)</p>
+                                <p class="text-2xl my-1">↓</p>
+                                <p class="font-semibold">4. Identify Need for Action</p>
+                                <p class="text-sm">(Is the variance acceptable?)</p>
+                                <p class="text-2xl my-1">↘ (Yes) / ↙ (No)</p>
+                                <div class="flex justify-around">
+                                    <div>
+                                        <p class="font-semibold">5a. Take Corrective Action</p>
+                                        <p class="text-sm">(e.g., add resources, change scope)</p>
+                                        <p class="text-2xl my-1">↓</p>
+                                        <p class="font-semibold">Update Plan</p>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold">5b. Continue Monitoring</p>
+                                    </div>
+                                </div>
+                                <p class="text-2xl my-1">↪ (Back to Step 2) ↩</p>
+                            </div>
+                            <p class="mt-2 font-medium">Key Activities in the Cycle:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Tracking:</strong> Using tools like Gantt charts, burn-down charts, and EVM to see where the project stands.</li>
+                                <li><strong>Reporting:</strong> Creating status reports for stakeholders.</li>
+                                <li><strong>Change Control:</strong> Managing any changes to scope, schedule, or cost through a formal process.</li>
+                                <li><strong>Risk Monitoring:</strong> Re-evaluating existing risks and identifying new ones.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">Question 6 (14 Marks)</h3>
+                <div class="flex border-b border-slate-200">
+                    <button class_name="tab-btn" class="tab-btn tab-active" data-tab="q6-a">Option (a)</button>
+                    <button class_name="tab-btn" class="tab-btn" data-tab="q6-b">Option (b)</button>
+                </div>
+                <div class="py-4 space-y-3">
+                    <div id="tab-q6-a" class="tab-content active space-y-3">
+                        <p class="font-semibold text-slate-700">Explain the various types of COCOMO model. What are the advantages and disadvantages of COCOMO model?</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p><strong>COCOMO (Constructive Cost Model)</strong> is an algorithmic cost estimation model. It uses estimated Lines of Code (LOC) as a primary input.</p>
+                            <p class="mt-2 font-medium">Types of COCOMO:</p>
+                            <ol class="list-decimal list-inside space-y-1">
+                                <li><strong>Basic COCOMO:</strong> A static, single-variable model that computes effort (and cost) as a function of program size (KLOC - Kilo Lines of Code). It's quick but not very accurate.</li>
+                                <li><strong>Intermediate COCOMO:</strong> Computes effort as a function of program size and a set of 15 "Cost Drivers" related to product, hardware, personnel, and project attributes (e.g., required reliability, developer experience). More accurate than Basic.</li>
+                                <li><strong>Detailed COCOMO:</strong> Extends the Intermediate model by applying cost drivers at the individual phase level (e.g., design, coding). It's the most complex and accurate.</li>
+                            </ol>
+                            <p class="mt-2 font-medium">Project Modes (for all types):</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li><strong>Organic:</strong> Small, experienced teams, familiar environment, flexible requirements.</li>
+                                <li><strong>Semi-Detached:</strong> Medium size/complexity, mixed experience, some requirements are rigid.</li>
+                                <li><strong>Embedded:</strong> Large, complex, rigid constraints (hardware, security), inexperienced team (relative to the problem).</li>
+                            </ul>
+                            <p class="mt-2 font-medium">Advantages:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>Standardized, repeatable, and non-subjective (once inputs are agreed upon).</li>
+                                <li>Allows for "what-if" analysis by changing cost driver ratings.</li>
+                                <li>Transparent formula.</li>
+                            </ul>
+                            <p class="mt-2 font-medium">Disadvantages:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>Heavily reliant on an accurate estimate of KLOC, which is very hard to predict early in a project.</li>
+                                <li>Cost driver ratings can still be subjective.</li>
+                                <li>Doesn't account well for modern development (e.g., component reuse, agile methods).</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div id="tab-q6-b" class="tab-content space-y-3">
+                        <p class="font-semibold text-slate-700">Explain the term Risk. What are the various activities of risk management?</p>
+                        <button class="toggle-answer toggle-btn">Show Key Concepts</button>
+                        <div class="answer-content text-sm text-slate-600 pt-2 border-t border-slate-200">
+                            <p><strong>Risk:</strong> An uncertain event or condition that, if it occurs, has a positive (opportunity) or negative (threat) effect on one or more project objectives (like scope, schedule, cost, or quality).</p>
+                            <p class="mt-2 font-medium">Activities of Risk Management (Risk Management Lifecycle):</p>
+                            <ol class="list-decimal list-inside space-y-2">
+                                <li><strong>Risk Management Planning:</strong> Defining how to conduct risk management activities for the project. (e.g., setting budget, defining roles, choosing methods).</li>
+                                <li><strong>Risk Identification:</strong> Identifying and documenting all potential risks that could affect the project. (e.g., brainstorming, checklists, expert interviews). The output is the <strong>Risk Register</strong>.</li>
+                                <li><strong>Qualitative Risk Analysis:</strong> Prioritizing risks for further analysis by assessing their probability of occurring and their potential impact. (e.g., creating a Probability-Impact Matrix, ranking risks as High/Medium/Low).</li>
+                                <li><strong>Quantitative Risk Analysis:</strong> Numerically analyzing the effect of identified (usually high-priority) risks on overall project objectives. (e.g., Monte Carlo simulation, Decision Tree Analysis).</li>
+                                <li><strong>Risk Response Planning:</strong> Developing options and actions to enhance opportunities and to reduce threats.
+                                    <ul class="list-disc list-inside ml-4">
+                                        <li><strong>For Threats:</strong> Avoid, Mitigate, Transfer, Accept.</li>
+                                        <li><strong>For Opportunities:</strong> Exploit, Enhance, Share, Accept.</li>
+                                    </ul>
+                                </li>
+                                <li><strong>Risk Monitoring & Control:</strong> Tracking identified risks, monitoring residual risks, identifying new risks, and evaluating the effectiveness of response plans throughout the project.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const marksData = {
+                labels: ['Section A (14)', 'Section B (28)', 'Section C (28)'],
+                datasets: [{
+                    data: [14, 28, 28],
+                    backgroundColor: [
+                        '#38bdf8', 
+                        '#0ea5e9', 
+                        '#0284c7'  
+                    ],
+                    hoverBackgroundColor: [
+                        '#7dd3fc',
+                        '#38bdf8',
+                        '#03a9f4'
+                    ],
+                    borderColor: '#f8fafc',
+                    borderWidth: 4,
+                }]
+            };
+
+            const marksConfig = {
+                type: 'doughnut',
+                data: marksData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#334155',
+                                font: {
+                                    size: 14,
+                                    family: 'Inter, sans-serif'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label = label.split('(')[0].trim();
+                                    }
+                                    const value = context.parsed;
+                                    const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(0);
+                                    return `${label}: ${value} Marks (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            
+            const marksChartCtx = document.getElementById('marksChart');
+            if(marksChartCtx) {
+                 new Chart(marksChartCtx.getContext('2d'), marksConfig);
+            }
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pages = document.querySelectorAll('[data-page]');
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    const targetId = 'page-' + link.dataset.target;
+
+                    navLinks.forEach(nav => nav.classList.remove('nav-active'));
+                    link.classList.add('nav-active');
+
+                    pages.forEach(page => {
+                        if (page.id === targetId) {
+                            page.classList.add('active');
+                        } else {
+                            page.classList.remove('active');
+                        }
+                    });
+                    
+                    window.scrollTo(0, 0);
+                });
+            });
+
+            const toggleButtons = document.querySelectorAll('.toggle-answer');
+            toggleButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const answer = btn.nextElementSibling;
+                    const isHidden = answer.style.display === 'none' || answer.style.display === '';
+                    
+                    answer.style.display = isHidden ? 'block' : 'none';
+                    btn.textContent = isHidden ? 'Hide Answer' : 'Show Answer';
+                    if(btn.textContent === 'Hide Answer') btn.textContent = 'Hide Key Concepts';
+                    if(btn.textContent === 'Show Answer') btn.textContent = 'Show Key Concepts';
+                });
+            });
+
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetTabId = 'tab-' + btn.dataset.tab;
+                    const tabGroup = btn.closest('.flex.border-b');
+                    const contentGroup = tabGroup.nextElementSibling;
+
+                    tabGroup.querySelectorAll('.tab-btn').forEach(t => {
+                        t.classList.remove('tab-active');
+                    });
+                    btn.classList.add('tab-active');
+
+                    contentGroup.querySelectorAll('.tab-content').forEach(c => {
+                        if (c.id === targetTabId) {
+                            c.classList.add('active');
+                        } else {
+                            c.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
